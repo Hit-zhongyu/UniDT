@@ -1,0 +1,23 @@
+#!/bin/bash
+#PBS -N unidt_training
+#PBS -P CFP05-CF-118
+#PBS -l select=1:ncpus=8:ngpus=1:mem=32gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${PBS_JOBID:?Submit using qsub}"
+: "${PROJECT_DIR:?Set PROJECT_DIR to the UniDT directory}"
+TRAIN_PYTHON=${TRAIN_PYTHON:-python}
+TRAIN_TASK=${TRAIN_TASK:-joint}
+case "$TRAIN_TASK" in
+    joint|uncertainty) ;;
+    *) printf 'Unsupported TRAIN_TASK: %s\n' "$TRAIN_TASK"; exit 2 ;;
+esac
+export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=2 MKL_THREADING_LAYER=GNU
+unset PYTHONPATH || true
+cd "$PROJECT_DIR"
+mkdir -p outputs/job_logs
+exec > "outputs/job_logs/${TRAIN_TASK}_${PBS_JOBID%%.*}.log" 2>&1
+"$TRAIN_PYTHON" -m scripts.run "train-$TRAIN_TASK" --config "configs/$TRAIN_TASK.yaml" --num-workers 2

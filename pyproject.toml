@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unidt"
+version = "1.0.0"
+description = "UniDT training and inference for DTI, DTA and DTI uncertainty"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "scipy", "scikit-learn", "PyYAML", "torch-geometric", "torch-scatter", "rdkit"]
+
+[project.scripts]
+unidt = "scripts.run:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["models*", "data*", "training*", "inference*", "utils*", "scripts*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E9", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["models", "data", "training", "inference", "utils", "scripts"]

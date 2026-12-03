@@ -1,0 +1,54 @@
+seed: 1
+base_checkpoint: checkpoints/UniDT.pt
+base_checkpoint_sha256: 75b2bc7195b5b5780ee0e8e162ae0a3b900558f46b56bacd7f27ddac4a3e42cd
+output_dir: outputs/uncertainty
+splits:
+  train: inputs/train.tsv
+  valid: inputs/valid.tsv
+expected_samples:
+  train: 13969
+  valid: 1552
+label_threshold: 7.0
+data:
+  task: regression
+  delimiter: \t
+  pair_id_column: pair_id
+  protein_id_column: protein_id
+  molecule_id_column: molecule_id
+  label_column: p_affinity
+  protein_feature_column: protein_feature_file
+  molecule_feature_column: molecule_feature_file
+  protein_shape_column: protein_feature_shape
+  molecule_shape_column: molecule_feature_shape
+  protein_dim: 1280
+  molecule_dim: 300
+  load_molecule_2d_graph: true
+  load_graphormer_topology: true
+  max_protein_tokens: 768
+  max_molecule_tokens: 128
+  protein_cache_size: 8
+  molecule_cache_size: 256
+  strict: true
+  load_protein_structure: false
+  load_ligand_structure: false
+  load_structure_coordinates: false
+calibrator:
+  feature_dim: 512
+  hidden_dim: 64
+  dropout: 0.1
+  max_log_scale: 4.0
+loss:
+  annealing_epochs: 10
+  kl_weight: 0.1
+training:
+  epochs: 200
+  learning_rate: 0.001
+  minimum_lr: 1.0e-05
+  lr_patience: 25
+  lr_factor: 0.5
+  weight_decay: 0.0001
+  gradient_clip: 5.0
+  batch_size: 256
+  extraction_batch_size: 32
+  precision: FP32 backbone and calibrator, FP64 Dirichlet loss; no AMP
+  selection: max validation error-detection AUROC; identity epoch zero included

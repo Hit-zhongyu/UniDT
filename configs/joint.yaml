@@ -1,0 +1,146 @@
+experiment:
+  name: unidt_pdbbind_joint
+  seed: 1
+  output_dir: outputs
+data:
+  task: regression
+  interactions: inputs/train.tsv
+  delimiter: \t
+  pair_id_column: pair_id
+  protein_id_column: protein_id
+  molecule_id_column: molecule_id
+  label_column: p_affinity
+  protein_feature_column: protein_feature_file
+  molecule_feature_column: molecule_feature_file
+  protein_shape_column: protein_feature_shape
+  molecule_shape_column: molecule_feature_shape
+  protein_dim: 1280
+  molecule_dim: 300
+  load_molecule_2d_graph: true
+  load_graphormer_topology: true
+  max_protein_tokens: 768
+  max_molecule_tokens: 128
+  protein_cache_size: 2048
+  molecule_cache_size: 4096
+  strict: true
+  load_protein_structure: true
+  protein_structure_index: inputs/protein_structure_index.json
+  protein_structure_key: pair_id
+  protein_structure_embedding_dim: 1280
+  protein_structure_node_scalar_dim: 6
+  protein_structure_edge_scalar_dim: 39
+  protein_structure_cache_size: 4096
+  load_ligand_structure: true
+  ligand_structure_index: inputs/ligand_structure_index.json
+  ligand_structure_key: pair_id
+  ligand_structure_node_scalar_dim: 66
+  ligand_structure_node_vector_dim: 1
+  ligand_structure_edge_scalar_dim: 16
+  ligand_structure_edge_vector_dim: 1
+  ligand_structure_cache_size: 4096
+validation_sets:
+  pdbbind_valid:
+    every_n_epochs: 1
+    data:
+      interactions: inputs/valid.tsv
+model:
+  branch_norm: layer
+  protein_input_dim: 1280
+  molecule_input_dim: 300
+  use_molecule_2d_graph: true
+  use_molecule_3d_graph: false
+  use_direct_pooling: false
+  use_pair_interaction: false
+  use_sum_product_fusion: false
+  use_global_semantic_anchor: true
+  global_semantic_dim: 256
+  global_semantic_pair_hidden_dim: 512
+  global_semantic_dropout: 0.1
+  global_semantic_gate_init: 0.25
+  use_graphormer_strict_attention: true
+  use_kdbnet_protein_structure: true
+  graphormer_hidden_dim: 160
+  graphormer_num_heads: 8
+  graphormer_num_layers: 12
+  graphormer_protein_encoder: light_attention
+  graphormer_interaction_chunk_size: 64
+  protein_structure_embedding_dim: 1280
+  protein_structure_residue_embedding_dim: 20
+  protein_structure_node_scalar_dim: 6
+  protein_structure_edge_scalar_dim: 39
+  protein_structure_hidden_dims:
+  - 128
+  - 256
+  - 256
+  protein_structure_fusion_init_std: 0.001
+  protein_output_dim: 256
+  protein_kernel_size: 9
+  molecule_cnn_kernel_size: 3
+  molecule_cnn_output_dim: 128
+  molecule_graph_output_dim: 128
+  branch_hidden_dim: 1024
+  decoder_hidden_dims:
+  - 1024
+  - 1024
+  - 512
+  dropout: 0.1
+  use_kdbnet_ligand_structure: true
+  ligand_structure_node_in_dims:
+  - 66
+  - 1
+  ligand_structure_node_hidden_dims:
+  - 128
+  - 64
+  ligand_structure_edge_in_dims:
+  - 16
+  - 1
+  ligand_structure_edge_hidden_dims:
+  - 32
+  - 1
+  ligand_structure_layers: 3
+  ligand_structure_dropout: 0.1
+  ligand_structure_fusion_init_std: 0.001
+  use_structure_query: true
+  structure_query_heads: 8
+  structure_query_dropout: 0.1
+  structure_query_gate_init: 0.0
+  use_protein_pooling: true
+  protein_pool_output_dim: 256
+  use_structure_availability_features: true
+  regression_output: point
+loss:
+  annealing_epochs: 10
+  kl_weight: 0.1
+  dta_loss: mse
+training:
+  global_semantic_learning_rate: 0.001
+  structure_branch_learning_rate: 0.001
+  batch_size: 32
+  epochs: 200
+  learning_rate: 0.001
+  structure_fusion_learning_rate: 0.001
+  minimum_lr: 1.0e-05
+  lr_scheduler: joint_plateau
+  lr_patience: 25
+  lr_factor: 0.5
+  lr_monitor: neither_task_refreshes_its_validation_best
+  weight_decay: 0.0001
+  gradient_clip: 5.0
+  amp: true
+  num_workers: 2
+  pin_memory: true
+  log_interval: 20
+  evaluation_batch_size: 32
+  structure_dropout: 0.5
+  dti_loss_weight: 1.0
+  dta_loss_weight: 1.0
+  amp_dtype: bfloat16
+  precision_policy: bf16_with_transactional_fp32_retry
+  checkpoint_selection: separate_validation_dti_pr_auc_and_dta_rmse
+label_threshold: 7.0
+provenance:
+  architecture: UniDTJointModel
+  routing: 'independent structure dropout: dropped -> DTI, retained -> DTA'
+  task_heads: Dirichlet DTI and scalar point-regression DTA
+  checkpoint_policy: save the complete joint model by validation DTI PR-AUC and DTA
+    RMSE
